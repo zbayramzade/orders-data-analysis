@@ -72,6 +72,8 @@ def style_page(dark: bool) -> tuple[str, str, str]:
           section[data-testid="stSidebar"] {{ width:82px !important; min-width:82px !important; background:var(--bg); border-right:1px solid var(--border); }}
           section[data-testid="stSidebar"] > div {{ width:82px !important; }}
           [data-testid="stSidebarUserContent"] {{ padding:0.8rem 0.55rem; }}
+          .side-logo {{ display:flex; align-items:center; justify-content:center; width:52px; height:52px; margin:0 auto 16px; border-radius:16px; background:var(--card); border:1px solid var(--border); box-shadow:0 8px 24px rgba(28,66,125,.16); }}
+          .side-logo svg {{ width:30px; height:30px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
           section[data-testid="stSidebar"] [data-testid="stButton"] {{ display:flex; justify-content:center; margin:.26rem 0; }}
           section[data-testid="stSidebar"] [data-testid="stButton"] button {{ width:50px; min-width:50px; height:50px; padding:0; border-radius:17px; border:1px solid transparent; color:var(--muted); background:transparent; transition:all .18s ease; }}
           section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {{ color:var(--accent); background:var(--card); border-color:var(--border); }}
@@ -94,28 +96,7 @@ def style_page(dark: bool) -> tuple[str, str, str]:
           .kpi-value {{ color:var(--fg); font-size:1.48rem; font-weight:760; letter-spacing:-.025em; white-space:nowrap; }}
           .kpi-foot {{ height:25px; display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--muted); font-size:.72rem; }}
           .kpi-spark {{ width:92px; height:28px; overflow:visible; }}
-          .st-key-filter-glass {{
-              padding:10px 13px 8px;
-              border-radius:20px;
-              border:1px solid rgba(120,190,235,.24);
-              background:linear-gradient(135deg, rgba(110,170,220,.13), rgba(255,255,255,.035));
-              backdrop-filter:blur(18px);
-              -webkit-backdrop-filter:blur(18px);
-              box-shadow:0 10px 34px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.10);
-          }}
-          .st-key-filter-glass [data-testid="stCaptionContainer"] p {{
-              color:var(--muted);
-              font-weight:600;
-              letter-spacing:.015em;
-          }}
-          section[data-testid="stSidebar"] [data-testid="stToggle"] {{
-              display:flex;
-              justify-content:center;
-              margin:0 auto 10px;
-          }}
-          section[data-testid="stSidebar"] [data-testid="stToggle"] label {{
-              justify-content:center;
-          }}
+          .side-logo {{ color:{accent}; }}
           div[data-testid="stVerticalBlockBorderWrapper"] {{ border:1px solid var(--border); background:var(--card); border-radius:19px; padding:12px 14px; }}
           [data-testid="stDataFrame"] {{ border:1px solid var(--border); border-radius:13px; overflow:hidden; }}
           .stSelectbox, .stMultiSelect, .stDateInput {{ min-width:0; }}
@@ -277,24 +258,21 @@ def header_filters(data: pd.DataFrame, dark_mode: bool) -> tuple[pd.DataFrame, b
         st.stop()
     min_date = data["order_date"].min().date()
     max_date = data["order_date"].max().date()
-    title, filter_area = st.columns([3.7, 7.2])
+    title, date_col, city_col, category_col, payment_col = st.columns([3.7, 2.0, 1.55, 1.75, 1.9])
     with title:
         st.markdown('<div class="top-title"><span class="brand-mark"><svg viewBox="0 0 42 42" aria-hidden="true"><rect x="5" y="23" width="6" height="14" rx="2" fill="#32C4D7"/><rect x="16" y="15" width="6" height="22" rx="2" fill="#4285F4"/><rect x="27" y="7" width="6" height="30" rx="2" fill="#315FEA"/><path d="M4 20 15 13 25 14 37 3" fill="none" stroke="#315FEA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>E-commerce Sales Intelligence</div><div class="top-sub">Satış və müştəri analitikası · sifariş məlumatlarına əsaslanır</div>', unsafe_allow_html=True)
-    with filter_area:
-        with st.container(key="filter-glass"):
-            date_col, city_col, category_col, payment_col = st.columns([2.0, 1.55, 1.75, 1.9])
-            with date_col:
-                st.caption("Tarix aralığı")
-                dates = st.date_input("Tarix aralığı", value=(min_date, max_date), min_value=min_date, max_value=max_date, label_visibility="collapsed")
-            with city_col:
-                st.caption("Şəhər")
-                city = st.selectbox("Şəhər", ["Bütün şəhərlər", *sorted(data["city"].dropna().unique())], label_visibility="collapsed")
-            with category_col:
-                st.caption("Kateqoriya")
-                category = st.selectbox("Kateqoriya", ["Bütün kateqoriyalar", *sorted(data["category"].dropna().unique())], label_visibility="collapsed")
-            with payment_col:
-                st.caption("Ödəniş üsulu")
-                payment = st.selectbox("Ödəniş üsulu", ["Bütün üsullar", *sorted(data["payment_method"].dropna().unique())], label_visibility="collapsed")
+    with date_col:
+        st.caption("Tarix aralığı")
+        dates = st.date_input("Tarix aralığı", value=(min_date, max_date), min_value=min_date, max_value=max_date, label_visibility="collapsed")
+    with city_col:
+        st.caption("Şəhər")
+        cities = st.multiselect("Şəhər", sorted(data["city"].dropna().unique()), placeholder="Bütün şəhərlər", label_visibility="collapsed")
+    with category_col:
+        st.caption("Kateqoriya")
+        categories = st.multiselect("Kateqoriya", sorted(data["category"].dropna().unique()), placeholder="Bütün kateqoriyalar", label_visibility="collapsed")
+    with payment_col:
+        st.caption("Ödəniş üsulu")
+        payments = st.multiselect("Ödəniş üsulu", sorted(data["payment_method"].dropna().unique()), placeholder="Bütün üsullar", label_visibility="collapsed")
     if isinstance(dates, (tuple, list)):
         start = dates[0] if len(dates) > 0 and dates[0] else min_date
         end = dates[1] if len(dates) > 1 and dates[1] else max_date
@@ -303,9 +281,9 @@ def header_filters(data: pd.DataFrame, dark_mode: bool) -> tuple[pd.DataFrame, b
     filtered = data.loc[
         data["order_date"].notna()
         & data["order_date"].dt.date.between(start, end)
-        & (data["city"].eq(city) if city != "Bütün şəhərlər" else True)
-        & (data["category"].eq(category) if category != "Bütün kateqoriyalar" else True)
-        & (data["payment_method"].eq(payment) if payment != "Bütün üsullar" else True)
+        & (data["city"].isin(cities) if cities else True)
+        & (data["category"].isin(categories) if categories else True)
+        & (data["payment_method"].isin(payments) if payments else True)
     ].copy()
     return filtered, bool(st.session_state.dark_mode)
 
@@ -491,14 +469,56 @@ def show_delivery(data: pd.DataFrame, dark: bool) -> None:
     a.metric("Pearson korrelyasiyası", f"{corr:.3f}")
     b.metric("1–2 gün", f"{fast:.2f} / 5" if pd.notna(fast) else "—")
     c.metric("5+ gün", f"{late:.2f} / 5" if pd.notna(late) else "—")
-    daily = pairs.groupby("delivery_days", as_index=False).agg(Average_Rating=("rating", "mean"))
-    sample = pairs.sample(min(3000, len(pairs)), random_state=21) if len(pairs) > 3000 else pairs
-    fig = px.scatter(sample, x="delivery_days", y="rating", opacity=.18, color_discrete_sequence=["#3264F5"])
-    fig.add_trace(go.Scatter(x=daily["delivery_days"], y=daily["Average_Rating"], mode="lines+markers", name="Gün üzrə orta reytinq", line={"color": "#19B9D3", "width": 3}))
-    fig.update_xaxes(range=[0, 15])
-    fig.update_yaxes(range=[.8, 5.2], dtick=1)
-    st.plotly_chart(style_chart(fig, dark, 380), use_container_width=True)
-    st.caption("Korrelyasiya əlaqəni göstərir, səbəb-nəticəni sübut etmir. Qrafikdə uzun gecikmələri görmək üçün 15 günədək yaxınlaşdırılıb.")
+    pairs = pairs.copy()
+    delay_order = ["1–2 gün", "3–4 gün", "5–7 gün", "8+ gün"]
+    pairs["delay_group"] = pd.cut(
+        pairs["delivery_days"],
+        bins=[0, 2, 4, 7, np.inf],
+        labels=delay_order,
+        right=True,
+        ordered=True,
+    )
+    delay_summary = (
+        pairs.groupby("delay_group", observed=True)
+        .agg(Average_Rating=("rating", "mean"), Orders=("order_id", "nunique"))
+        .reindex(delay_order)
+        .dropna(subset=["Average_Rating"])
+        .reset_index()
+    )
+    overall_rating = float(pairs["rating"].mean())
+    accent = "#20C3E8" if dark else "#3264E8"
+    label = "#DCE8F7" if dark else "#2A3850"
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=delay_summary["delay_group"],
+        y=delay_summary["Average_Rating"],
+        mode="lines+markers+text",
+        name="Orta reytinq",
+        text=[f"{value:.2f}<br>n={int(total):,}" for value, total in zip(delay_summary["Average_Rating"], delay_summary["Orders"])],
+        textposition="top center",
+        textfont={"color": label, "size": 11},
+        marker={"size": 11, "color": accent, "line": {"color": "#FFFFFF" if not dark else "#BDEFFF", "width": 2}},
+        line={"color": accent, "width": 3},
+        customdata=delay_summary[["Orders"]],
+        hovertemplate="%{x}<br>Orta reytinq: %{y:.2f} / 5<br>Sifariş sayı: %{customdata[0]:,.0f}<extra></extra>",
+    ))
+    fig.add_hline(
+        y=overall_rating,
+        line_dash="dot",
+        line_color="#93A4BA" if not dark else "#64809E",
+        annotation_text=f"Ümumi orta: {overall_rating:.2f}",
+        annotation_position="bottom right",
+        annotation_font_color=label,
+    )
+    fig.update_layout(showlegend=False)
+    fig.update_xaxes(title_text="Çatdırılma müddəti", categoryorder="array", categoryarray=delay_order)
+    fig.update_yaxes(title_text="Orta reytinq (1–5)", range=[1, 5], dtick=1)
+    st.plotly_chart(style_chart(fig, dark, 400), use_container_width=True)
+    extreme_count = int(pairs["delivery_days"].ge(30).sum())
+    st.caption(
+        "Nöqtələr çatdırılma müddəti qrupları üzrə orta reytinqi, n isə sifariş sayını göstərir. "
+        f"30+ günlük ekstremal qeydlər saxlanılıb ({extreme_count} sifariş). Pearson korrelyasiyası bütün uyğun qeydlər üzrə hesablanır; əlaqə səbəb-nəticəni sübut etmir."
+    )
 
 
 def show_customers_payments(data: pd.DataFrame, dark: bool, payments_only: bool = False) -> None:
@@ -554,9 +574,12 @@ except Exception as exc:
     st.stop()
 
 with st.sidebar:
+    st.markdown('<div class="side-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 8h5l4 23a4 4 0 0 0 4 3h17a4 4 0 0 0 4-3l4-15H12"/><circle cx="19" cy="40" r="2.5"/><circle cx="35" cy="40" r="2.5"/></svg></div>', unsafe_allow_html=True)
     if "dark_mode" not in st.session_state:
         st.session_state.dark_mode = True
-    st.toggle(" ", key="dark_mode", help="Açıq / tünd görünüş", label_visibility="collapsed")
+    if st.button(" ", icon=":material/light_mode:" if st.session_state.dark_mode else ":material/dark_mode:", help="Açıq / tünd görünüş", use_container_width=True, key="theme_toggle"):
+        st.session_state.dark_mode = not st.session_state.dark_mode
+        st.rerun()
     st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
     if "nav_page" not in st.session_state or st.session_state.nav_page not in NAV:
         st.session_state.nav_page = "Overview"
